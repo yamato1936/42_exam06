@@ -79,7 +79,7 @@ void broadcast(int from, char *msg)
 
 void notice(int fd, char *format)
 {
-	char buf[64];
+	char buf[BUFSIZ];
 	sprintf(buf, format, id[fd]);
 	broadcast(fd, buf);
 }
@@ -102,7 +102,7 @@ void flush(int fd)
 
 void receive(int fd)
 {
-	char buf[4097], *msg;
+	char buf[BUFSIZ + 1], *msg;
 	int n = recv(fd, buf, sizeof(buf) - 1, 0);
 	if (n <= 0)
 	{

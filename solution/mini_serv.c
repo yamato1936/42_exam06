@@ -34,7 +34,7 @@ void message(int fd, char *s, int n) {
     int start = 0;
     for (int i = 0; i < n; i++) {
         if (first[fd]) {
-            char prefix[64];
+            char prefix[BUFSIZ];
             relay(fd, prefix, sprintf(prefix, "client %d: ", id[fd]));
             first[fd] = 0;
         }
@@ -48,7 +48,7 @@ void message(int fd, char *s, int n) {
 }
 
 void disconnect(int fd) {
-    char buf[64];
+    char buf[BUFSIZ];
     relay(fd, buf, sprintf(buf, "server: client %d just left\n", id[fd]));
     FD_CLR(fd, &live);
     close(fd);
@@ -89,19 +89,19 @@ int main(int ac, char **av) {
                 id[c] = next_id++;
                 first[c] = 1;
                 FD_SET(c, &live);
-                char buf[64];
+                char buf[BUFSIZ];
                 relay(c, buf, sprintf(buf, "server: client %d just arrived\n", id[c]));
             }
             else if (fd != server && FD_ISSET(fd, &live)) {
                 if (FD_ISSET(fd, &rd)) {
-                    char buf[4096];
+                    char buf[BUFSIZ];
                     int n = recv(fd, buf, sizeof(buf), 0);
                     if (n <= 0) { disconnect(fd); continue; }
                     message(fd, buf, n);
                 }
                 if (FD_ISSET(fd, &wr) && pos[fd] < len[fd]) {
                     size_t n = len[fd] - pos[fd];
-                    if (n > 4096) n = 4096;
+                    if (n > BUFSIZ) n = BUFSIZ;
                     int k = send(fd, out[fd] + pos[fd], n, MSG_DONTWAIT | MSG_NOSIGNAL);
                     if (k > 0) pos[fd] += k;
                     if (pos[fd] == len[fd]) {
