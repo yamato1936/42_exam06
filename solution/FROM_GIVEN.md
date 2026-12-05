@@ -85,7 +85,7 @@ void broadcast(int from, char *msg)
 
 void notice(int fd, char *format)
 {
-	char buf[64];
+	char buf[BUFSIZ];
 	sprintf(buf, format, id[fd]);
 	broadcast(fd, buf);
 }
@@ -108,7 +108,7 @@ void flush(int fd)
 
 void receive(int fd)
 {
-	char buf[4097], *msg;
+	char buf[BUFSIZ + 1], *msg;
 	int n = recv(fd, buf, sizeof(buf) - 1, 0);
 	if (n <= 0)
 	{
@@ -146,9 +146,11 @@ void receive(int fd)
 - in[fd]: 未完成の受信行。out[fd]: まだ送信していない文字列。
 - fatal: stderr に Fatal error と改行を出し、終了コード1で終了。
 - broadcast: サーバー自身と送信元を除いた全クライアントの out に追加。ここで send を直接呼ばない。
-- notice: ID付きの接続・切断通知と行の接頭辞を作る。
+- notice: ID付きの接続・切断通知と行の接頭辞を作る。バッファは `BUFSIZ`。
 - flush: select で書き込み可能になったFDへ送信。部分送信の残りは保持する。
-- receive: recv、切断処理、行の抽出と配信を行う。
+- receive: recv、切断処理、行の抽出と配信を行う。バッファは `BUFSIZ + 1`。最後の1バイトは文字列の終端文字用に確保し、`recv` の受信上限を `sizeof(buf) - 1` にする。
+
+`BUFSIZ` は既存の `<stdio.h>` に定義されている標準入出力用のバッファサイズ定数。独自の `#define` やヘッダーの追加は不要。通知用バッファは `BUFSIZ`、受信バッファは `BUFSIZ + 1` と覚える。
 
 main を短くするため補助関数を5個に分ける。コード全体の行数を減らすためではなく、イベントループを単純化するための分割。
 
@@ -587,7 +589,7 @@ void broadcast(int from, char *msg)
 
 void notice(int fd, char *format)
 {
-	char buf[64];
+	char buf[BUFSIZ];
 	sprintf(buf, format, id[fd]);
 	broadcast(fd, buf);
 }
@@ -610,7 +612,7 @@ void flush(int fd)
 
 void receive(int fd)
 {
-	char buf[4097], *msg;
+	char buf[BUFSIZ + 1], *msg;
 	int n = recv(fd, buf, sizeof(buf) - 1, 0);
 	if (n <= 0)
 	{
